@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭德州奖金分配工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #151c2c;
+            --gold-primary: #d4af37;
+            --gold-light: #f4d03f;
+            --gold-dark: #b8941f;
+            --accent-red: #c41e3a;
+            --accent-green: #2ecc71;
+            --text-primary: #ffffff;
+            --text-secondary: #8b95a5;
+            --text-muted: #5a6270;
+            --border-color: #2a3444;
+            --shadow-gold: 0 4px 20px rgba(212, 175, 55, 0.3);
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(196, 30, 58, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-suit {
+            font-size: 48px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .card-suit:nth-child(1) { color: var(--accent-red); animation-delay: 0s; }
+        .card-suit:nth-child(3) { color: var(--accent-red); animation-delay: 0.5s; }
+        .card-suit:nth-child(2) { color: #1a1a1a; animation-delay: 0.25s; }
+        .card-suit:nth-child(4) { color: #1a1a1a; animation-delay: 0.75s; }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 56px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-primary) 50%, var(--gold-dark) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 20px;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--shadow-card);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card:hover {
+            border-color: var(--gold-primary);
+            box-shadow: var(--shadow-gold), var(--shadow-card);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold-light), var(--gold-primary));
+            color: #0a0e17;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--gold-primary);
+            border: 2px solid var(--gold-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--accent-red);
+            border: 2px solid var(--accent-red);
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-danger:hover {
+            background: rgba(196, 30, 58, 0.1);
+        }
+
+        .players-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .players-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .players-list::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 3px;
+        }
+
+        .players-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .player-item {
+            display: grid;
+            grid-template-columns: 1fr 100px 40px 50px;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .player-item:hover {
+            border-color: var(--gold-primary);
+        }
+
+        .player-item input {
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+
+        .player-item input[type="number"] {
+            text-align: right;
+        }
+
+        .buyins-display {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .payout-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .payout-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .payout-input-group {
+            position: relative;
+        }
+
+        .payout-input-group input {
+            padding-right: 40px;
+        }
+
+        .payout-input-group::after {
+            content: '%';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-item {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .results-table th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .results-table td {
+            font-size: 15px;
+        }
+
+        .results-table tr:hover {
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .amount-positive {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        .amount-negative {
+            color: var(--accent-red);
+            font-weight: 700;
+        }
+
+        .amount-zero {
+            color: var(--text-muted);
+        }
+
+        .winner-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .winner-badge.gold {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(244, 208, 63, 0.2));
+            color: var(--gold-light);
+            border: 1px solid var(--gold-primary);
+        }
+
+        .winner-badge.silver {
+            background: linear-gradient(135deg, rgba(192, 192, 192, 0.2), rgba(169, 169, 169, 0.2));
+            color: #c0c0c0;
+            border: 1px solid #808080;
+        }
+
+        .winner-badge.bronze {
+            background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(184, 115, 51, 0.2));
+            color: #cd7f32;
+            border: 1px solid #8b4513;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .payout-total {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 8px;
+            border: 1px solid var(--gold-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .payout-total-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .payout-total-value {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--gold-light);
+        }
+
+        .transfers-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .transfers-title {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .transfer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .transfer-item:hover {
+            border-color: var(--gold-primary);
+        }
+
+        .transfer-arrow {
+            font-size: 24px;
+            color: var(--gold-primary);
+            margin: 0 16px;
+        }
+
+        .transfer-from,
+        .transfer-to {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .transfer-amount {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--gold-light);
+        }
+
+        /* Import Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 28px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 14px 16px;
+            background: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .modal-body textarea:focus {
+            outline: none;
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+
+        .modal-body textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .modal-tips {
+            background: rgba(212, 175, 55, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-tips p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0 0 8px 0;
+        }
+
+        .modal-tips p:last-child {
+            margin-bottom: 0;
+        }
+
+        .modal-tips code {
+            background: var(--bg-dark);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--gold-light);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-footer .btn {
+            flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 36px;
+            }
+
+            .player-item {
+                grid-template-columns: 1fr 100px;
+            }
+
+            .player-item .buyins-display {
+                display: none;
+            }
+
+            .player-item .btn-danger {
+                grid-column: 1 / -1;
+                width: 100%;
+            }
+
+            .winner-select {
+                width: 100%;
+                padding: 12px 16px;
+                background: var(--bg-dark);
+                border: 2px solid var(--border-color);
+                border-radius: 10px;
+                color: var(--text-primary);
+                font-size: 15px;
+                font-family: 'DM Sans', sans-serif;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+
+            .winner-select:focus {
+                outline: none;
+                border-color: var(--gold-primary);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+            }
+
+            .winner-select option {
+                background: var(--bg-card);
+                color: var(--text-primary);
+                padding: 10px;
+            }
+
+            .results-table {
+                font-size: 14px;
+            }
+
+            .results-table th,
+            .results-table td {
+                padding: 12px 8px;
+            }
+
+            .transfer-item {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .transfer-arrow {
+                transform: rotate(90deg);
+                margin: 8px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span class="card-suit">♥</span>
+                <span class="card-suit">♠</span>
+                <span class="card-suit">♦</span>
+                <span class="card-suit">♣</span>
+            </div>
+            <h1>德州扑克奖金分配</h1>
+            <p class="subtitle">家庭赛专用工具 · 公平透明结算</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Players Management - 放在最上面 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">👥</div>
+                    <h2 class="card-title">玩家名单</h2>
+                </div>
+
+                <!-- Import Section -->
+                <div class="form-group">
+                    <label>导入名单</label>
+                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                        <button class="btn btn-secondary" onclick="showImportModal()" style="flex: 1;">
+                            <span>📋</span> 接龙导入
+                        </button>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
+                        支持微信接龙格式（自动识别带数字序号的名单）
+                    </p>
+                </div>
+
+                <div id="playersList" class="players-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎰</div>
+                        <p>点击"接龙导入"或手动添加玩家</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="addPlayer()" style="width: 100%; margin-top: 16px;">
+                    <span>➕</span> 添加玩家
+                </button>
+            </div>
+
+            <!-- Summary Stats - 自动计算 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <h2 class="card-title">比赛统计</h2>
+                </div>
+
+                <div class="form-group">
+                    <label for="buyInAmount">默认买入金额 (元)</label>
+                    <input type="number" id="buyInAmount" min="1" value="10" placeholder="每人初始买入" onchange="updateStats()">
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">参赛人数</div>
+                        <div class="stat-value" id="totalPlayers">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">总买入次数</div>
+                        <div class="stat-value" id="totalBuyIns">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">总奖金池</div>
+                        <div class="stat-value">¥<span id="totalPrize">0</span></div>
+                    </div>
+                </div>
+
+                <div style="background: rgba(212, 175, 55, 0.1); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
+                        💡 <strong>提示：</strong>参赛人数和总奖金池根据玩家名单自动计算，可在玩家名单中单独调整每个人的买入金额。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Payout Structure -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🏆</div>
+                    <h2 class="card-title">奖金分配比例</h2>
+                </div>
+
+                <div id="payoutGrid" class="payout-grid">
+                    <div class="payout-item" data-rank="1st">
+                        <label>冠军</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="1st" min="0" max="100" value="45" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="2nd">
+                        <label>亚军</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="2nd" min="0" max="100" value="25" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="3rd">
+                        <label>季军</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="3rd" min="0" max="100" value="15" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="4th">
+                        <label>第四名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="4th" min="0" max="100" value="10" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="5th">
+                        <label>第五名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="5th" min="0" max="100" value="5" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="6th" style="display: none;">
+                        <label>第六名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="6th" min="0" max="100" value="0" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="7th" style="display: none;">
+                        <label>第七名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="7th" min="0" max="100" value="0" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="8th" style="display: none;">
+                        <label>第八名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="8th" min="0" max="100" value="0" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="9th" style="display: none;">
+                        <label>第九名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="9th" min="0" max="100" value="0" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                    <div class="payout-item" data-rank="10th" style="display: none;">
+                        <label>第十名</label>
+                        <div class="payout-input-group">
+                            <input type="number" class="payout-input" data-rank="10th" min="0" max="100" value="0" step="1" onchange="updateTotalPayout()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="payout-total">
+                    <span class="payout-total-label">总比例:</span>
+                    <span id="totalPayout" class="payout-total-value">100%</span>
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="addPayoutRank()" style="flex: 1; min-width: 120px;">
+                        <span>➕</span> 添加名次
+                    </button>
+                    <button class="btn btn-secondary" onclick="removePayoutRank()" style="flex: 1; min-width: 120px;">
+                        <span>➖</span> 删除名次
+                    </button>
+                </div>
+
+                <button class="btn btn-secondary" onclick="applyDefaultPayout()" style="width: 100%; margin-top: 12px;">
+                    <span>🔄</span> 恢复默认比例
+                </button>
+            </div>
+
+            <!-- Winners Configuration -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🏅</div>
+                    <h2 class="card-title">榜单</h2>
+                </div>
+
+                <div id="winnersConfig">
+                    <div class="form-group" data-winner="1st">
+                        <label for="winner1st">🥇 冠军</label>
+                        <select id="winner1st" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="2nd">
+                        <label for="winner2nd">🥈 亚军</label>
+                        <select id="winner2nd" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="3rd">
+                        <label for="winner3rd">🥉 季军</label>
+                        <select id="winner3rd" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="4th">
+                        <label for="winner4th">🏅 第四名</label>
+                        <select id="winner4th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="5th">
+                        <label for="winner5th">🏅 第五名</label>
+                        <select id="winner5th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="6th" style="display: none;">
+                        <label for="winner6th">🏅 第六名</label>
+                        <select id="winner6th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="7th" style="display: none;">
+                        <label for="winner7th">🏅 第七名</label>
+                        <select id="winner7th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="8th" style="display: none;">
+                        <label for="winner8th">🏅 第八名</label>
+                        <select id="winner8th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="9th" style="display: none;">
+                        <label for="winner9th">🏅 第九名</label>
+                        <select id="winner9th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" data-winner="10th" style="display: none;">
+                        <label for="winner10th">🏅 第十名</label>
+                        <select id="winner10th" class="winner-select">
+                            <option value="">-- 请选择 --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="background: rgba(212, 175, 55, 0.1); padding: 12px; border-radius: 8px; margin-top: 16px; border: 1px solid var(--border-color);">
+                    <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
+                        💡 <strong>提示：</strong>已选玩家不会出现在其他下拉框中，确保同一玩家不会获得多个名次。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <div class="card full-width" style="text-align: center;">
+                <button class="btn btn-primary" onclick="calculatePayout()" style="width: 100%; max-width: 400px; padding: 18px 36px; font-size: 18px;">
+                    <span>✨</span> 计算分配结果
+                </button>
+            </div>
+
+            <!-- Results -->
+            <div class="card full-width" id="resultsCard" style="display: none;">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <h2 class="card-title">结算账本</h2>
+                </div>
+
+                <div id="resultsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">导入玩家名单</h3>
+                <button class="modal-close" onclick="closeImportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label style="display: block; margin-bottom: 8px; font-size: 14px; color: var(--text-secondary);">
+                    粘贴微信接龙名单
+                </label>
+                <textarea id="importText" placeholder="粘贴微信接龙内容...
+
+示例格式：
+1. 苏丹阳
+2. 棋棋
+3. 劉嘉軒〇 18222493570
+4. 孙羽琦
+5. 李乾富
+6. 张远江
+7. 圆圆
+8. 瑶瑶
+9. 梦是会开花的
+
+只识别带数字序号的名单"></textarea>
+                <div class="modal-tips">
+                    <p>💡 <strong>支持的格式：</strong></p>
+                    <p>• 带序号的接龙格式：<code>1. 张三</code> 或 <code>1、张三</code></p>
+                    <p>• 自动过滤非序号行（如标题、时间等）</p>
+                    <p>• 名字后的电话等信息会自动忽略，买入金额统一为默认值</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeImportModal()">取消</button>
+                <button class="btn btn-primary" onclick="importPlayers()">
+                    <span>✓</span> 导入名单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let players = [];
+        let nextId = 1;
+        // 默认显示5个名次（冠亚季军+第四名+第五名）
+        let activeRanks = ['1st', '2nd', '3rd', '4th', '5th'];
+
+        // 名次配置
+        const rankConfig = {
+            '1st': { label: '冠军', emoji: '🥇', order: 1 },
+            '2nd': { label: '亚军', emoji: '🥈', order: 2 },
+            '3rd': { label: '季军', emoji: '🥉', order: 3 },
+            '4th': { label: '第四名', emoji: '🏅', order: 4 },
+            '5th': { label: '第五名', emoji: '🏅', order: 5 },
+            '6th': { label: '第六名', emoji: '🏅', order: 6 },
+            '7th': { label: '第七名', emoji: '🏅', order: 7 },
+            '8th': { label: '第八名', emoji: '🏅', order: 8 },
+            '9th': { label: '第九名', emoji: '🏅', order: 9 },
+            '10th': { label: '第十名', emoji: '🏅', order: 10 }
+        };
+
+        // 根据用户提供的详细奖金分配比例
+        const defaultPayouts = {
+            3: { '1st': 55, '2nd': 30, '3rd': 15 },
+            4: { '1st': 50, '2nd': 30, '3rd': 15, '4th': 5 },
+            5: { '1st': 45, '2nd': 25, '3rd': 15, '4th': 10, '5th': 5 },
+            6: { '1st': 40, '2nd': 25, '3rd': 15, '4th': 10, '5th': 7, '6th': 3 },
+            7: { '1st': 38, '2nd': 22, '3rd': 15, '4th': 10, '5th': 8, '6th': 5, '7th': 2 },
+            8: { '1st': 35, '2nd': 20, '3rd': 13, '4th': 12, '5th': 8, '6th': 6, '7th': 3, '8th': 3 },
+            9: { '1st': 33, '2nd': 16, '3rd': 15, '4th': 12, '5th': 9, '6th': 6, '7th': 4, '8th': 2, '9th': 3 },
+            10: { '1st': 28, '2nd': 17, '3rd': 13, '4th': 10, '5th': 8, '6th': 7, '7th': 5, '8th': 4, '9th': 3, '10th': 5 }
+        };
+
+        // 根据玩家数量获取默认奖金分配
+        function getDefaultPayoutForCount(count) {
+            if (count < 3) count = 3;
+            if (count > 10) count = 10;
+            return defaultPayouts[count] || defaultPayouts[5];
+        }
+
+        // 获取当前激活名次对应的默认奖金分配
+        function calculateDefaultPayout() {
+            const count = players.length || 5;
+            const fullPayout = getDefaultPayoutForCount(count);
+            const result = {};
+            activeRanks.forEach(rank => {
+                result[rank] = fullPayout[rank] || 0;
+            });
+            return result;
+        }
+
+        // 添加名次
+        function addPayoutRank() {
+            const allRanks = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+            for (const rank of allRanks) {
+                if (!activeRanks.includes(rank)) {
+                    activeRanks.push(rank);
+                    activeRanks.sort((a, b) => rankConfig[a].order - rankConfig[b].order);
+                    updatePayoutVisibility();
+                    updateWinnerVisibility();
+                    applyDefaultPayout();
+                    return;
+                }
+            }
+            alert('最多支持10个名次！');
+        }
+
+        // 删除名次（只能删除最后一名，冠亚季军不能删除）
+        function removePayoutRank() {
+            if (activeRanks.length <= 3) {
+                alert('冠亚季军不能删除！');
+                return;
+            }
+            const lastRank = activeRanks[activeRanks.length - 1];
+            activeRanks = activeRanks.slice(0, -1);
+            const input = document.querySelector('input[data-rank="' + lastRank + '"]');
+            if (input) input.value = '0';
+            const select = document.getElementById('winner' + lastRank);
+            if (select) select.value = '';
+            updatePayoutVisibility();
+            updateWinnerVisibility();
+            updateTotalPayout();
+            updateWinnerSelects();
+        }
+
+        // 更新奖金分配可见性
+        function updatePayoutVisibility() {
+            const allRanks = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+            allRanks.forEach(rank => {
+                const item = document.querySelector('.payout-item[data-rank="' + rank + '"]');
+                if (item) {
+                    item.style.display = activeRanks.includes(rank) ? '' : 'none';
+                }
+            });
+        }
+
+        // 更新榜单可见性
+        function updateWinnerVisibility() {
+            const allRanks = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+            allRanks.forEach(rank => {
+                const item = document.querySelector('.form-group[data-winner="' + rank + '"]');
+                if (item) {
+                    item.style.display = activeRanks.includes(rank) ? '' : 'none';
+                }
+            });
+        }
+
+        // 应用默认奖金比例
+        function applyDefaultPayout() {
+            const payout = calculateDefaultPayout();
+            const allRanks = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+            allRanks.forEach(rank => {
+                const input = document.querySelector('input[data-rank="' + rank + '"]');
+                if (input) {
+                    input.value = payout[rank] || 0;
+                }
+            });
+            updateTotalPayout();
+        }
+
+        // 更新总比例
+        function updateTotalPayout() {
+            let total = 0;
+            activeRanks.forEach(rank => {
+                const input = document.querySelector('input[data-rank="' + rank + '"]');
+                if (input) total += parseInt(input.value || 0);
+            });
+            const totalElement = document.getElementById('totalPayout');
+            totalElement.textContent = total + '%';
+            if (total !== 100) {
+                totalElement.style.color = 'var(--accent-red)';
+            } else {
+                totalElement.style.color = 'var(--accent-green)';
+            }
+        }
+
+        // 渲染玩家列表
+        function renderPlayers() {
+            const container = document.getElementById('playersList');
+            if (players.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎰</div><p>点击"接龙导入"或手动添加玩家</p></div>';
+                return;
+            }
+            container.innerHTML = players.map((player) => 
+                '<div class="player-item">' +
+                '<input type="text" value="' + player.name + '" onchange="updatePlayerName(' + player.id + ', this.value)" placeholder="玩家名称">' +
+                '<input type="number" value="' + player.buyInAmount + '" onchange="updatePlayerBuyIn(' + player.id + ', this.value)" min="1" step="1" title="买入金额(元)" style="text-align: right;">' +
+                '<span style="color: var(--text-muted); font-size: 14px; text-align: center;">元</span>' +
+                '<button class="btn btn-danger" onclick="removePlayer(' + player.id + ')">✕</button>' +
+                '</div>'
+            ).join('');
+            updateWinnerSelects();
+        }
+
+        // 更新榜单下拉框
+        function updateWinnerSelects() {
+            const selects = ['winner1st', 'winner2nd', 'winner3rd', 'winner4th', 'winner5th', 
+                           'winner6th', 'winner7th', 'winner8th', 'winner9th', 'winner10th'];
+            const selectedValues = {};
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                if (select) selectedValues[selectId] = select.value;
+            });
+            selects.forEach((selectId) => {
+                const select = document.getElementById(selectId);
+                if (!select) return;
+                const currentValue = selectedValues[selectId];
+                let options = '<option value="">-- 请选择 --</option>';
+                players.forEach(p => {
+                    const isSelectedElsewhere = selects.some(otherId => {
+                        if (otherId === selectId) return false;
+                        return selectedValues[otherId] == p.id;
+                    });
+                    if (!isSelectedElsewhere) {
+                        options += '<option value="' + p.id + '">' + p.name + '</option>';
+                    }
+                });
+                select.innerHTML = options;
+                if (currentValue) {
+                    const stillValid = !selects.some(otherId => {
+                        if (otherId === selectId) return false;
+                        return selectedValues[otherId] == currentValue;
+                    });
+                    if (stillValid) select.value = currentValue;
+                }
+            });
+        }
+
+        // 添加玩家
+        function addPlayer() {
+            const buyIn = parseInt(document.getElementById('buyInAmount').value) || 10;
+            players.push({ id: nextId++, name: '玩家' + (players.length + 1), buyIns: 1, buyInAmount: buyIn });
+            renderPlayers();
+            updateStats();
+        }
+
+        // 删除玩家
+        function removePlayer(id) {
+            players = players.filter(p => p.id !== id);
+            renderPlayers();
+            updateStats();
+        }
+
+        // 更新玩家名称
+        function updatePlayerName(id, name) {
+            const player = players.find(p => p.id === id);
+            if (player) player.name = name;
+            updateWinnerSelects();
+        }
+
+        // 更新玩家买入金额
+        function updatePlayerBuyIn(id, amount) {
+            const player = players.find(p => p.id === id);
+            if (player) {
+                const newAmount = parseInt(amount) || 0;
+                const buyIn = parseInt(document.getElementById('buyInAmount').value) || 10;
+                player.buyInAmount = newAmount;
+                player.buyIns = Math.round(newAmount / buyIn);
+            }
+            updateStats();
+        }
+
+        // 更新统计
+        function updateStats() {
+            document.getElementById('totalPlayers').textContent = players.length;
+            const totalBuyIns = players.reduce((sum, p) => sum + p.buyIns, 0);
+            document.getElementById('totalBuyIns').textContent = totalBuyIns;
+            const totalPrize = players.reduce((sum, p) => sum + p.buyInAmount, 0);
+            document.getElementById('totalPrize').textContent = totalPrize;
+        }
+
+        // 计算奖金分配
+        function calculatePayout() {
+            if (players.length < 2) {
+                alert('至少需要2名玩家才能计算奖金分配');
+                return;
+            }
+            let total = 0;
+            const payouts = {};
+            activeRanks.forEach(rank => {
+                const input = document.querySelector('input[data-rank="' + rank + '"]');
+                const val = parseInt(input ? input.value : 0) || 0;
+                payouts[rank] = val;
+                total += val;
+            });
+            if (total !== 100) {
+                alert('奖金分配比例总和必须为100%');
+                return;
+            }
+            const winners = {
+                '1st': document.getElementById('winner1st') ? document.getElementById('winner1st').value : '',
+                '2nd': document.getElementById('winner2nd') ? document.getElementById('winner2nd').value : '',
+                '3rd': document.getElementById('winner3rd') ? document.getElementById('winner3rd').value : '',
+                '4th': document.getElementById('winner4th') ? document.getElementById('winner4th').value : '',
+                '5th': document.getElementById('winner5th') ? document.getElementById('winner5th').value : '',
+                '6th': document.getElementById('winner6th') ? document.getElementById('winner6th').value : '',
+                '7th': document.getElementById('winner7th') ? document.getElementById('winner7th').value : '',
+                '8th': document.getElementById('winner8th') ? document.getElementById('winner8th').value : '',
+                '9th': document.getElementById('winner9th') ? document.getElementById('winner9th').value : '',
+                '10th': document.getElementById('winner10th') ? document.getElementById('winner10th').value : ''
+            };
+            const selectedWinners = Object.values(winners).filter(w => w);
+            const uniqueWinners = new Set(selectedWinners);
+            if (selectedWinners.length !== uniqueWinners.size) {
+                alert('同一位玩家不能获得多个名次！');
+                return;
+            }
+            for (const rank of activeRanks) {
+                if (payouts[rank] > 0 && !winners[rank]) {
+                    alert('请选择' + rankConfig[rank].label + '！');
+                    return;
+                }
+            }
+            const totalPrize = players.reduce((sum, p) => sum + p.buyInAmount, 0);
+            const prizes = {};
+            activeRanks.forEach(rank => { prizes[rank] = totalPrize * payouts[rank] / 100; });
+            const results = players.map(p => ({ id: p.id, name: p.name, buyIn: p.buyInAmount, net: -p.buyInAmount, prize: 0, rank: null }));
+            activeRanks.forEach(rank => {
+                if (winners[rank] && prizes[rank] > 0) {
+                    const winner = results.find(r => r.id == winners[rank]);
+                    if (winner) {
+                        winner.prize = prizes[rank];
+                        winner.net += prizes[rank];
+                        winner.rank = rankConfig[rank].label;
+                    }
+                }
+            });
+            const debtors = results.filter(r => r.net < 0).map(r => Object.assign({}, r, { owes: Math.abs(r.net) }));
+            const creditors = results.filter(r => r.net > 0).map(r => Object.assign({}, r, { owed: r.net }));
+            const transfers = [];
+            for (const debtor of debtors) {
+                let remaining = debtor.owes;
+                for (const creditor of creditors) {
+                    if (remaining <= 0) break;
+                    if (creditor.owed <= 0) continue;
+                    const amount = Math.min(remaining, creditor.owed);
+                    if (amount > 0) {
+                        transfers.push({ from: debtor.name, to: creditor.name, amount: amount });
+                        remaining -= amount;
+                        creditor.owed -= amount;
+                    }
+                }
+            }
+            const resultsCard = document.getElementById('resultsCard');
+            const resultsContent = document.getElementById('resultsContent');
+            resultsCard.style.display = 'block';
+            let statsHtml = '<div class="stats-grid" style="margin-bottom: 30px;">';
+            activeRanks.forEach(rank => {
+                if (prizes[rank] > 0) {
+                    statsHtml += '<div class="stat-item"><div class="stat-label">' + rankConfig[rank].emoji + ' ' + rankConfig[rank].label + '奖金</div><div class="stat-value">¥' + prizes[rank].toFixed(0) + '</div></div>';
+                }
+            });
+            statsHtml += '</div>';
+            let html = statsHtml + '<h3 style="margin: 24px 0 16px; font-size: 18px; color: var(--text-secondary);">个人结算</h3><table class="results-table"><thead><tr><th>玩家</th><th>买入</th><th>奖金</th><th>净收益</th></tr></thead><tbody>';
+            const rankOrder = { '冠军': 1, '亚军': 2, '季军': 3, '第四名': 4, '第五名': 5, '第六名': 6, '第七名': 7, '第八名': 8, '第九名': 9, '第十名': 10 };
+            const sortedResults = results.slice().sort((a, b) => {
+                if (a.rank && b.rank) return (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99);
+                if (a.rank) return -1;
+                if (b.rank) return 1;
+                return b.net - a.net;
+            });
+            sortedResults.forEach(r => {
+                let badge = '';
+                if (r.rank === '冠军') badge = '<span class="winner-badge gold">🥇 冠军</span>';
+                else if (r.rank === '亚军') badge = '<span class="winner-badge silver">🥈 亚军</span>';
+                else if (r.rank === '季军') badge = '<span class="winner-badge bronze">🥉 季军</span>';
+                else if (r.rank) badge = '<span class="winner-badge" style="background: rgba(100, 149, 237, 0.2); color: #6495ed; border: 1px solid #4169e1;">🏅 ' + r.rank + '</span>';
+                const amountClass = r.net > 0 ? 'amount-positive' : r.net < 0 ? 'amount-negative' : 'amount-zero';
+                const sign = r.net > 0 ? '+' : '';
+                html += '<tr><td>' + r.name + ' ' + badge + '</td><td>¥' + r.buyIn + '</td><td>' + (r.prize > 0 ? '¥' + r.prize.toFixed(0) : '-') + '</td><td class="' + amountClass + '">' + sign + '¥' + r.net.toFixed(0) + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            if (transfers.length > 0) {
+                html += '<div class="transfers-section"><h3 class="transfers-title">💰 支付明细</h3>';
+                transfers.forEach(t => {
+                    html += '<div class="transfer-item"><div class="transfer-from">' + t.from + '</div><div class="transfer-arrow">→</div><div class="transfer-to">' + t.to + '</div><div class="transfer-amount">¥' + t.amount.toFixed(0) + '</div></div>';
+                });
+                html += '</div>';
+            }
+            resultsContent.innerHTML = html;
+            resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTotalPayout();
+            updatePayoutVisibility();
+            updateWinnerVisibility();
+        });
+
+        // 导入模态框函数
+        function showImportModal() {
+            document.getElementById('importModal').classList.add('active');
+            document.getElementById('importText').focus();
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+            document.getElementById('importText').value = '';
+        }
+
+        function importPlayers() {
+            const text = document.getElementById('importText').value.trim();
+            if (!text) {
+                alert('请输入要导入的名单');
+                return;
+            }
+            const buyIn = parseInt(document.getElementById('buyInAmount').value) || 10;
+            const lines = text.split('\n').filter(line => line.trim());
+            const importedPlayers = [];
+            for (const line of lines) {
+                const numberedMatch = line.match(/^\d+[.、\.\s]\s*(.+)$/);
+                if (numberedMatch) {
+                    let name = numberedMatch[1].trim();
+                    name = name.replace(/[\s]+$/, '').trim();
+                    if (name && name.length >= 1) {
+                        importedPlayers.push({ id: nextId++, name: name, buyIns: 1, buyInAmount: buyIn });
+                    }
+                }
+            }
+            if (importedPlayers.length === 0) {
+                alert('未能识别有效的玩家名单\n\n请确保名单格式为带数字序号的格式，例如：\n1. 张三\n2. 李四\n3. 王五');
+                return;
+            }
+            players = importedPlayers;
+            closeImportModal();
+            renderPlayers();
+            updateStats();
+            applyDefaultPayout();
+            alert('成功导入 ' + importedPlayers.length + ' 名玩家！\n买入金额均为 ' + buyIn + ' 元');
+        }
+
+        // 点击模态框外部关闭
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('importModal');
+            if (e.target === modal) closeImportModal();
+        });
+
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeImportModal();
+        });
+    </script>
+</body>
+</html>

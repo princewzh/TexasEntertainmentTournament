@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德州扑克游戏演示 - 下注轮次教学</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #151c2c;
+            --gold-primary: #d4af37;
+            --gold-light: #f4d03f;
+            --accent-red: #c41e3a;
+            --accent-green: #2ecc71;
+            --text-primary: #ffffff;
+            --text-secondary: #8b95a5;
+            --text-muted: #5a6270;
+            --border-color: #2a3444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; margin-bottom: 30px; }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .subtitle { font-size: 14px; color: var(--text-muted); letter-spacing: 2px; }
+        
+        .nav-buttons { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .nav-btn {
+            padding: 10px 20px;
+            background: transparent;
+            color: var(--gold-primary);
+            border: 2px solid var(--gold-primary);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover { background: rgba(212, 175, 55, 0.1); }
+        .nav-btn.active { background: linear-gradient(135deg, var(--gold-light), var(--gold-primary)); color: #0a0e17; }
+        
+        /* 游戏桌面 */
+        .game-table {
+            background: radial-gradient(ellipse at center, #1a5d1a 0%, #0d4d0d 50%, #0a3a0a 100%);
+            border: 12px solid #2a1a0a;
+            border-radius: 200px;
+            padding: 30px;
+            margin: 0 auto;
+            max-width: 900px;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.3), 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .community-cards { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; min-height: 90px; }
+        .card {
+            width: 60px;
+            height: 85px;
+            background: linear-gradient(145deg, #fff, #e8e8e8);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        .card.hidden { background: linear-gradient(145deg, #1a3a6e, #0d2847); border: 2px solid #2a4a7e; }
+        .card.hidden::before { content: '🂠'; font-size: 32px; opacity: 0.3; }
+        .card .rank { font-size: 20px; }
+        .card .suit { font-size: 24px; }
+        .card.red { color: #c41e3a; }
+        .card.black { color: #1a1a1a; }
+        .card.dealing { animation: dealCard 0.5s ease-out; }
+        @keyframes dealCard { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .pot-area { text-align: center; margin-bottom: 20px; }
+        .pot-label { font-size: 12px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 2px; }
+        .pot-amount { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: var(--gold-light); }
+        
+        .players-area { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 15px; }
+        .player-seat { display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.3s ease; }
+        .player-seat.active { transform: scale(1.05); }
+        .player-seat.active .player-info { border-color: var(--gold-primary); box-shadow: 0 0 15px rgba(212,175,55,0.5); }
+        .player-seat.folded { opacity: 0.4; }
+        .player-seat.folded .player-info { border-color: var(--accent-red); }
+        .player-info {
+            background: rgba(0,0,0,0.7);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 14px;
+            min-width: 100px;
+            text-align: center;
+        }
+        .player-name { font-weight: 600; font-size: 13px; }
+        .player-chips { font-size: 12px; color: var(--gold-light); }
+        .player-bet { font-size: 11px; color: var(--accent-green); margin-top: 2px; }
+        .player-cards { display: flex; gap: 4px; }
+        .player-cards .card { width: 42px; height: 60px; }
+        .player-cards .card .rank { font-size: 14px; }
+        .player-cards .card .suit { font-size: 18px; }
+        .player-cards .card.hidden::before { font-size: 24px; }
+        
+        /* 阶段指示器 */
+        .phase-indicator {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 20px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .phase-name { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 6px; }
+        .phase-description { font-size: 13px; color: var(--text-secondary); }
+        
+        /* 轮次进度 */
+        .round-labels { display: flex; justify-content: space-between; max-width: 400px; margin: 0 auto 10px; padding: 0 10px; }
+        .round-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .round-label.active { color: var(--gold-light); font-weight: 600; }
+        .round-label.completed { color: var(--accent-green); }
+        .round-progress { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+        .round-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border-color); transition: all 0.3s ease; }
+        .round-dot.active { background: var(--gold-primary); box-shadow: 0 0 10px rgba(212,175,55,0.5); }
+        .round-dot.completed { background: var(--accent-green); }
+        
+        /* 操作按钮 */
+        .action-buttons { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        .action-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .action-btn.fold { background: linear-gradient(135deg, #555, #333); color: white; }
+        .action-btn.check { background: linear-gradient(135deg, #4a90d9, #357abd); color: white; }
+        .action-btn.call { background: linear-gradient(135deg, #2ecc71, #27ae60); color: white; }
+        .action-btn.raise { background: linear-gradient(135deg, var(--gold-light), var(--gold-primary)); color: #0a0e17; }
+        .action-btn.all-in { background: linear-gradient(135deg, var(--accent-red), #a01830); color: white; }
+        .action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        
+        /* 控制面板 */
+        .control-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-top: 16px; }
+        .control-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .slider-container { display: flex; align-items: center; gap: 10px; }
+        .slider { width: 150px; height: 6px; -webkit-appearance: none; background: var(--bg-dark); border-radius: 3px; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--gold-primary); border-radius: 50%; cursor: pointer; }
+        .slider-value { font-weight: 600; color: var(--gold-light); min-width: 50px; }
+        
+        /* 演示控制 */
+        .demo-controls { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        .demo-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #6c5ce7, #5f4dd3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .demo-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(108,92,231,0.4); }
+        .demo-btn.playing { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .speed-control { display: flex; align-items: center; gap: 8px; }
+        .control-input {
+            padding: 8px 12px;
+            background: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        
+        /* 日志面板 */
+        .log-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .log-title { font-size: 14px; font-weight: 600; color: var(--gold-light); margin-bottom: 10px; }
+        .log-entries { font-size: 12px; line-height: 1.7; }
+        .log-entry { padding: 4px 0; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+        .log-entry:last-child { border-bottom: none; }
+        .log-entry .action { color: var(--gold-light); font-weight: 600; }
+        .log-entry .player { color: var(--accent-green); }
+        .log-entry .amount { color: var(--gold-primary); }
+        
+        /* 教程面板 */
+        .tutorial-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--gold-primary);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(212,175,55,0.2);
+        }
+        .tutorial-title { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 16px; }
+        .tutorial-content { color: var(--text-secondary); line-height: 1.8; }
+        .tutorial-content h4 { color: var(--text-primary); margin: 16px 0 8px; font-size: 15px; }
+        .tutorial-content ul { margin: 8px 0 16px 20px; }
+        .tutorial-content li { margin: 4px 0; }
+        .highlight-box {
+            background: rgba(212,175,55,0.1);
+            border-left: 3px solid var(--gold-primary);
+            padding: 10px 14px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .highlight-box p { margin: 4px 0; color: var(--text-primary); }
+        
+        @media (max-width: 768px) {
+            .game-table { border-radius: 40px; padding: 20px; }
+            .card { width: 48px; height: 68px; }
+            .card .rank { font-size: 16px; }
+            .card .suit { font-size: 20px; }
+            .player-cards .card { width: 36px; height: 50px; }
+            .player-cards .card .rank { font-size: 12px; }
+            .player-cards .card .suit { font-size: 14px; }
+            .player-cards .card.hidden::before { font-size: 20px; }
+            h1 { font-size: 24px; }
+            .phase-name { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎰 德州扑克游戏演示</h1>
+            <p class="subtitle">交互式学习下注轮次流程</p>
+        </header>
+
+        <div class="nav-buttons">
+            <button class="nav-btn active" onclick="showSection('game')">🎮 游戏演示</button>
+            <button class="nav-btn" onclick="showSection('tutorial')">📖 下注教程</button>
+            <button class="nav-btn" onclick="window.location.href='index.html'">🏠 返回主页</button>
+        </div>
+
+        <div id="gameSection">
+            <div class="round-labels">
+                <span class="round-label active" id="label-preflop">翻牌前</span>
+                <span class="round-label" id="label-flop">翻牌</span>
+                <span class="round-label" id="label-turn">转牌</span>
+                <span class="round-label" id="label-river">河牌</span>
+            </div>
+            <div class="round-progress">
+                <div class="round-dot active" id="dot-preflop"></div>
+                <div class="round-dot" id="dot-flop"></div>
+                <div class="round-dot" id="dot-turn"></div>
+                <div class="round-dot" id="dot-river"></div>
+            </div>
+
+            <div class="phase-indicator">
+                <div class="phase-name" id="phaseName">翻牌前 (Pre-Flop)</div>
+                <div class="phase-description" id="phaseDesc">盲注已下，正在发手牌。第一个行动的是枪口位置(UTG)。</div>
+            </div>
+
+            <div class="game-table">
+                <div class="community-cards" id="communityCards">
+                    <div class="card hidden"></div>
+                    <div class="card hidden"></div>
+                    <div class="card hidden"></div>
+                    <div class="card hidden"></div>
+                    <div class="card hidden"></div>
+                </div>
+                <div class="pot-area">
+                    <div class="pot-label">底池 Pot</div>
+                    <div class="pot-amount" id="potAmount">¥0</div>
+                </div>
+                <div class="players-area" id="playersArea"></div>
+            </div>
+
+            <div class="action-buttons" id="actionButtons">
+                <button class="action-btn fold" onclick="playerAction('fold')">弃牌 Fold</button>
+                <button class="action-btn check" onclick="playerAction('check')">过牌 Check</button>
+                <button class="action-btn call" onclick="playerAction('call')">跟注 Call</button>
+                <button class="action-btn raise" onclick="showRaiseSlider()">加注 Raise</button>
+                <button class="action-btn all-in" onclick="playerAction('allin')">全押 All-In</button>
+            </div>
+
+            <div class="control-panel" id="raisePanel" style="display: none;">
+                <div class="control-row">
+                    <div class="slider-container">
+                        <span>下注金额:</span>
+                        <input type="range" class="slider" id="raiseSlider" min="20" max="500" value="40" oninput="updateRaiseValue()">
+                        <span class="slider-value" id="raiseValue">¥40</span>
+                    </div>
+                    <button class="action-btn raise" onclick="confirmRaise()">确认</button>
+                    <button class="action-btn fold" onclick="hideRaiseSlider()">取消</button>
+                </div>
+                <div style="text-align: center; margin-top: 8px; font-size: 12px; color: var(--text-muted);">
+                    最小下注额: ¥<span id="minBetDisplay">20</span>
+                </div>
+            </div>
+
+            <div class="demo-controls">
+                <button class="demo-btn" id="autoPlayBtn" onclick="toggleAutoPlay()">▶️ 自动演示</button>
+                <button class="demo-btn" onclick="resetGame()">🔄 重新开始</button>
+                <div class="speed-control">
+                    <span>速度:</span>
+                    <select class="control-input" id="speedSelect" onchange="updateSpeed()">
+                        <option value="2000">慢速</option>
+                        <option value="1000" selected>正常</option>
+                        <option value="500">快速</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="log-panel">
+                <div class="log-title">📜 操作日志</div>
+                <div class="log-entries" id="logEntries">
+                    <div class="log-entry">游戏开始，请点击"自动演示"观看完整流程，或手动操作学习。</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tutorialSection" style="display: none;">
+            <div class="tutorial-panel">
+                <div class="tutorial-title">📖 德州扑克下注轮次详解</div>
+                <div class="tutorial-content">
+                    <h4>🎯 四个下注轮次</h4>
+                    <p>德州扑克一共有四个下注轮次，每个轮次都有特定的规则和策略：</p>
+                    
+                    <div class="highlight-box">
+                        <p><strong>1️⃣ 翻牌前 (Pre-Flop)</strong></p>
+                        <p>玩家收到两张底牌后，开始第一轮下注。从大盲位左侧玩家开始行动。</p>
+                    </div>
+                    <div class="highlight-box">
+                        <p><strong>2️⃣ 翻牌 (Flop)</strong></p>
+                        <p>发出三张公共牌，进行第二轮下注。从小盲位开始行动。</p>
+                    </div>
+                    <div class="highlight-box">
+                        <p><strong>3️⃣ 转牌 (Turn)</strong></p>
+                        <p>发出第四张公共牌，进行第三轮下注。下注金额通常翻倍。</p>
+                    </div>
+                    <div class="highlight-box">
+                        <p><strong>4️⃣ 河牌 (River)</strong></p>
+                        <p>发出第五张公共牌，进行最后一轮下注。之后进入摊牌阶段。</p>
+                    </div>
+
+                    <h4>💰 下注选项</h4>
+                    <ul>
+                        <li><strong>弃牌 (Fold)</strong> - 放弃本局，已下注归入底池</li>
+                        <li><strong>过牌 (Check)</strong> - 不下注但保留继续的权利（仅当前无人下注时）</li>
+                        <li><strong>跟注 (Call)</strong> - 跟随当前最高下注额</li>
+                        <li><strong>加注 (Raise)</strong> - 提高下注金额</li>
+                        <li><strong>全押 (All-In)</strong> - 将所有筹码全部下注</li>
+                    </ul>
+
+                    <div class="highlight-box" style="background: rgba(46, 204, 113, 0.1); border-left-color: #2ecc71;">
+                        <p><strong>💡 最小下注额规则</strong></p>
+                        <p>• <strong>翻牌前：</strong>最小下注额 = 大盲注（如¥20）</p>
+                        <p>• <strong>翻牌后：</strong>最小下注额 = 大盲注（如¥20）</p>
+                        <p>• <strong>加注时：</strong>最小加注额 = 当前下注额 × 2</p>
+                        <p style="margin-top: 8px; font-size: 12px; color: var(--text-muted);">例如：翻前有人加注到¥100，翻牌后第一个玩家如果要下注，最小下注额是¥20（大盲注），而不是¥100。</p>
+                    </div>
+
+                    <h4>🎓 关键概念</h4>
+                    <ul>
+                        <li><strong>底池 (Pot)</strong> - 所有玩家下注的总金额</li>
+                        <li><strong>盲注 (Blinds)</strong> - 强制下注，小盲(SB)和大盲(BB)</li>
+                        <li><strong>庄家位 (Button)</strong> - 每局顺时针移动，决定行动顺序</li>
+                        <li><strong>摊牌 (Showdown)</strong> - 最后比较牌型决定胜负</li>
+                    </ul>
+
+                    <h4>⚡ 行动顺序</h4>
+                    <p>• 翻牌前：从大盲位左侧(UTG)开始，顺时针进行</p>
+                    <p>• 翻牌后：从小盲位开始，顺时针进行</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const suits = ['♠', '♥', '♦', '♣'];
+        const ranks = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+        
+        let game = {
+            phase: 'preflop',
+            pot: 0,
+            currentBet: 0,
+            bigBlind: 20,  // 大盲注金额
+            currentPlayer: 0,
+            players: [],
+            communityCards: [],
+            deck: [],
+            autoPlaying: false,
+            autoInterval: null,
+            speed: 1000,
+            roundBets: []
+        };
+
+        function createDeck() {
+            const deck = [];
+            for (let s of suits) for (let r of ranks) deck.push({ suit: s, rank: r, isRed: s === '♥' || s === '♦' });
+            return shuffle(deck);
+        }
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+            return a;
+        }
+
+        function initGame() {
+            game.deck = createDeck();
+            game.phase = 'preflop';
+            game.pot = 30;
+            game.currentBet = 20;
+            game.currentPlayer = 0;
+            game.communityCards = [];
+            game.roundBets = [];
+            
+            game.players = [
+                { name: '玩家1(你)', chips: 1000, bet: 0, cards: [], folded: false, isHuman: true },
+                { name: '玩家2', chips: 1000, bet: 10, cards: [], folded: false, isHuman: false },
+                { name: '玩家3', chips: 1000, bet: 20, cards: [], folded: false, isHuman: false },
+                { name: '玩家4', chips: 1000, bet: 0, cards: [], folded: false, isHuman: false }
+            ];
+
+            for (let p of game.players) p.cards = [game.deck.pop(), game.deck.pop()];
+
+            updateUI();
+            addLog('🎮 新一局开始！小盲¥10，大盲¥20');
+            addLog('玩家2 下小盲 ¥10');
+            addLog('玩家3 下大盲 ¥20');
+            addLog('轮到 <span class="player">玩家1(你)</span> 行动');
+        }
+
+        function updateUI() {
+            document.getElementById('potAmount').textContent = `¥${game.pot}`;
+
+            const phases = {
+                'preflop': { name: '翻牌前 (Pre-Flop)', desc: '盲注已下，手牌已发。从大盲位左侧开始行动。最小下注: ¥20' },
+                'flop': { name: '翻牌 (Flop)', desc: '三张公共牌已发出。从小盲位开始行动。最小下注: ¥20（大盲注）' },
+                'turn': { name: '转牌 (Turn)', desc: '第四张公共牌已发出。继续下注。最小下注: ¥20' },
+                'river': { name: '河牌 (River)', desc: '第五张公共牌已发出。最后一轮下注。最小下注: ¥20' },
+                'showdown': { name: '摊牌 (Showdown)', desc: '所有下注完成，比较牌型决定胜负！' }
+            };
+            const info = phases[game.phase];
+            document.getElementById('phaseName').textContent = info.name;
+            document.getElementById('phaseDesc').textContent = info.desc;
+
+            const order = ['preflop', 'flop', 'turn', 'river'];
+            const idx = order.indexOf(game.phase);
+            order.forEach((p, i) => {
+                document.getElementById(`dot-${p}`).className = 'round-dot' + (i < idx ? ' completed' : i === idx ? ' active' : '');
+                document.getElementById(`label-${p}`).className = 'round-label' + (i < idx ? ' completed' : i === idx ? ' active' : '');
+            });
+
+            const cardCount = { preflop: 0, flop: 3, turn: 4, river: 5, showdown: 5 }[game.phase] || 0;
+            let cardsHtml = '';
+            for (let i = 0; i < 5; i++) {
+                if (i < cardCount && game.communityCards[i]) {
+                    const c = game.communityCards[i];
+                    cardsHtml += `<div class="card dealing ${c.isRed ? 'red' : 'black'}"><span class="rank">${c.rank}</span><span class="suit">${c.suit}</span></div>`;
+                } else {
+                    cardsHtml += '<div class="card hidden"></div>';
+                }
+            }
+            document.getElementById('communityCards').innerHTML = cardsHtml;
+
+            let playersHtml = '';
+            game.players.forEach((p, i) => {
+                let cards = '';
+                if (p.cards.length) {
+                    cards = '<div class="player-cards">';
+                    p.cards.forEach(c => {
+                        if (p.isHuman || game.phase === 'showdown') {
+                            cards += `<div class="card ${c.isRed ? 'red' : 'black'}"><span class="rank">${c.rank}</span><span class="suit">${c.suit}</span></div>`;
+                        } else {
+                            cards += '<div class="card hidden"></div>';
+                        }
+                    });
+                    cards += '</div>';
+                }
+                playersHtml += `<div class="player-seat ${i === game.currentPlayer ? 'active' : ''} ${p.folded ? 'folded' : ''}">${cards}<div class="player-info"><div class="player-name">${p.name}</div><div class="player-chips">💰${p.chips}</div>${p.bet > 0 ? `<div class="player-bet">下注:¥${p.bet}</div>` : ''}</div></div>`;
+            });
+            document.getElementById('playersArea').innerHTML = playersHtml;
+
+            const human = game.players[game.currentPlayer];
+            const canAct = human && human.isHuman && !human.folded && game.phase !== 'showdown';
+            document.querySelectorAll('.action-btn').forEach(b => b.disabled = !canAct);
+            if (canAct) {
+                document.querySelector('.action-btn.check').disabled = game.currentBet > human.bet;
+            }
+        }
+
+        function addLog(msg) {
+            const el = document.getElementById('logEntries');
+            el.innerHTML = `<div class="log-entry">${msg}</div>` + el.innerHTML;
+        }
+
+        function playerAction(action) {
+            const p = game.players[game.currentPlayer];
+            if (!p || p.folded || game.phase === 'showdown') return;
+
+            if (action === 'fold') {
+                p.folded = true;
+                addLog(`<span class="player">${p.name}</span> <span class="action">弃牌</span>`);
+            } else if (action === 'check' && game.currentBet <= p.bet) {
+                addLog(`<span class="player">${p.name}</span> <span class="action">过牌</span>`);
+            } else if (action === 'call') {
+                const callAmt = Math.min(game.currentBet - p.bet, p.chips);
+                p.chips -= callAmt;
+                p.bet += callAmt;
+                game.pot += callAmt;
+                addLog(`<span class="player">${p.name}</span> <span class="action">跟注</span> <span class="amount">¥${callAmt}</span>`);
+            } else if (action === 'allin') {
+                const allIn = p.chips;
+                game.pot += allIn;
+                p.bet += allIn;
+                p.chips = 0;
+                if (p.bet > game.currentBet) game.currentBet = p.bet;
+                addLog(`<span class="player">${p.name}</span> <span class="action">全押</span> <span class="amount">¥${allIn}</span>`);
+            }
+
+            nextPlayer();
+        }
+
+        function showRaiseSlider() {
+            document.getElementById('raisePanel').style.display = 'block';
+            // 最小加注额：如果当前有人下注，则至少是当前下注的2倍
+            // 如果没人下注（currentBet=0），则最小下注额是大盲注
+            const minRaise = game.currentBet > 0 ? game.currentBet * 2 : (game.minBet || game.bigBlind);
+            document.getElementById('raiseSlider').min = minRaise;
+            document.getElementById('raiseSlider').value = minRaise;
+            document.getElementById('minBetDisplay').textContent = minRaise;
+            updateRaiseValue();
+        }
+
+        function hideRaiseSlider() {
+            document.getElementById('raisePanel').style.display = 'none';
+        }
+
+        function updateRaiseValue() {
+            document.getElementById('raiseValue').textContent = '¥' + document.getElementById('raiseSlider').value;
+        }
+
+        function confirmRaise() {
+            const amt = parseInt(document.getElementById('raiseSlider').value);
+            const p = game.players[game.currentPlayer];
+            const totalRaise = amt - p.bet;
+            if (totalRaise <= p.chips) {
+                p.chips -= totalRaise;
+                p.bet = amt;
+                game.pot += totalRaise;
+                game.currentBet = amt;
+                addLog(`<span class="player">${p.name}</span> <span class="action">加注到</span> <span class="amount">¥${amt}</span>`);
+                hideRaiseSlider();
+                nextPlayer();
+            }
+        }
+
+        function nextPlayer() {
+            const activePlayers = game.players.filter(p => !p.folded);
+            if (activePlayers.length <= 1) {
+                endHand(activePlayers[0]);
+                return;
+            }
+
+            let next = (game.currentPlayer + 1) % game.players.length;
+            let looped = 0;
+            while (game.players[next].folded && looped < game.players.length) {
+                next = (next + 1) % game.players.length;
+                looped++;
+            }
+
+            const allActed = game.players.every(p => p.folded || p.bet >= game.currentBet || p.chips === 0);
+            
+            if (allActed && game.roundBets.includes(next)) {
+                nextPhase();
+                return;
+            }
+
+            game.roundBets.push(game.currentPlayer);
+            game.currentPlayer = next;
+            updateUI();
+
+            if (!game.players[next].isHuman && !game.players[next].folded) {
+                setTimeout(aiAction, game.speed);
+            }
+        }
+
+        function aiAction() {
+            const p = game.players[game.currentPlayer];
+            if (p.folded) return;
+
+            const actions = ['fold', 'check', 'call', 'raise'];
+            const weights = [0.1, game.currentBet === 0 ? 0.4 : 0.05, 0.35, 0.2];
+            const total = weights.reduce((a, b) => a + b, 0);
+            let rand = Math.random() * total;
+            let action = 'call';
+
+            for (let i = 0; i < actions.length; i++) {
+                rand -= weights[i];
+                if (rand <= 0) { action = actions[i]; break; }
+            }
+
+            if (action === 'check' && game.currentBet > p.bet) action = 'call';
+            if (action === 'raise' && p.chips < game.currentBet * 2) action = 'call';
+
+            if (action === 'raise') {
+                const raiseAmt = Math.min(game.currentBet * 2 + Math.floor(Math.random() * 50), p.chips + p.bet);
+                p.chips -= (raiseAmt - p.bet);
+                game.pot += (raiseAmt - p.bet);
+                game.currentBet = raiseAmt;
+                p.bet = raiseAmt;
+                addLog(`<span class="player">${p.name}</span> <span class="action">加注到</span> <span class="amount">¥${raiseAmt}</span>`);
+            } else {
+                playerAction(action);
+                return;
+            }
+            nextPlayer();
+        }
+
+        function nextPhase() {
+            game.players.forEach(p => p.bet = 0);
+            // 新轮次的最小下注额应该等于大盲注
+            // 如果上一轮有人加注过，则最小下注额是上一轮最后的下注量
+            // 这里简化处理：新轮次最小下注额 = 大盲注
+            game.currentBet = 0;  // 当前无人下注，允许check
+            game.minBet = game.bigBlind;  // 但如果要下注，最小金额是大盲注
+            game.roundBets = [];
+
+            if (game.phase === 'preflop') {
+                game.phase = 'flop';
+                game.communityCards = [game.deck.pop(), game.deck.pop(), game.deck.pop()];
+                addLog('🃏 发出三张翻牌');
+            } else if (game.phase === 'flop') {
+                game.phase = 'turn';
+                game.communityCards.push(game.deck.pop());
+                addLog('🃏 发出转牌');
+            } else if (game.phase === 'turn') {
+                game.phase = 'river';
+                game.communityCards.push(game.deck.pop());
+                addLog('🃏 发出河牌');
+            } else if (game.phase === 'river') {
+                game.phase = 'showdown';
+                showdown();
+                return;
+            }
+
+            // 找到第一个未弃牌的玩家
+            game.currentPlayer = 0;
+            while (game.players[game.currentPlayer].folded) {
+                game.currentPlayer = (game.currentPlayer + 1) % game.players.length;
+            }
+
+            updateUI();
+
+            if (!game.players[game.currentPlayer].isHuman) {
+                setTimeout(aiAction, game.speed);
+            }
+        }
+
+        function showdown() {
+            game.phase = 'showdown';
+            const active = game.players.filter(p => !p.folded);
+            const winner = active[Math.floor(Math.random() * active.length)];
+            winner.chips += game.pot;
+            addLog(`🎉 <span class="player">${winner.name}</span> 赢得底池 <span class="amount">¥${game.pot}</span>！`);
+            game.pot = 0;
+            updateUI();
+            stopAutoPlay();
+        }
+
+        function endHand(winner) {
+            winner.chips += game.pot;
+            addLog(`🎉 <span class="player">${winner.name}</span> 赢得底池 <span class="amount">¥${game.pot}</span>！`);
+            game.pot = 0;
+            game.phase = 'showdown';
+            updateUI();
+            stopAutoPlay();
+        }
+
+        function toggleAutoPlay() {
+            if (game.autoPlaying) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        }
+
+        function startAutoPlay() {
+            game.autoPlaying = true;
+            document.getElementById('autoPlayBtn').textContent = '⏸️ 暂停演示';
+            document.getElementById('autoPlayBtn').classList.add('playing');
+            autoStep();
+        }
+
+        function stopAutoPlay() {
+            game.autoPlaying = false;
+            document.getElementById('autoPlayBtn').textContent = '▶️ 自动演示';
+            document.getElementById('autoPlayBtn').classList.remove('playing');
+            if (game.autoInterval) {
+                clearTimeout(game.autoInterval);
+                game.autoInterval = null;
+            }
+        }
+
+        function autoStep() {
+            if (!game.autoPlaying || game.phase === 'showdown') {
+                stopAutoPlay();
+                return;
+            }
+
+            const p = game.players[game.currentPlayer];
+            if (p && !p.folded) {
+                if (p.isHuman) {
+                    // AI替玩家做决定
+                    const actions = ['check', 'call', 'call', 'call'];
+                    if (game.currentBet === 0 || game.currentBet <= p.bet) {
+                        playerAction('check');
+                    } else {
+                        playerAction('call');
+                    }
+                } else {
+                    aiAction();
+                }
+            }
+
+            if (game.autoPlaying && game.phase !== 'showdown') {
+                game.autoInterval = setTimeout(autoStep, game.speed);
+            }
+        }
+
+        function resetGame() {
+            stopAutoPlay();
+            document.getElementById('logEntries').innerHTML = '';
+            initGame();
+        }
+
+        function updateSpeed() {
+            game.speed = parseInt(document.getElementById('speedSelect').value);
+        }
+
+        function showSection(section) {
+            document.getElementById('gameSection').style.display = section === 'game' ? 'block' : 'none';
+            document.getElementById('tutorialSection').style.display = section === 'tutorial' ? 'block' : 'none';
+            document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', (section === 'game' && i === 0) || (section === 'tutorial' && i === 1));
+            });
+        }
+
+        // 初始化
+        initGame();
+    </script>
+</body>
+</html>

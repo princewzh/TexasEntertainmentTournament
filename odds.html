@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>概率计算器测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        .result {
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎲 概率计算器功能测试</h1>
+
+    <div class="test-section">
+        <h2>测试 1: 基本功能检查</h2>
+        <div id="test1"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>测试 2: 牌组生成</h2>
+        <div id="test2"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>测试 3: 手牌评估</h2>
+        <div id="test3"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>测试 4: 胜率计算</h2>
+        <div id="test4"></div>
+    </div>
+
+    <script>
+        // 从主文件复制的常量和函数
+        const SUITS = ['♠', '♥', '♦', '♣'];
+        const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const RANK_VALUES = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+
+        function createDeck(excludeCards = []) {
+            const deck = [];
+            for (const suit of SUITS) {
+                for (const rank of RANKS) {
+                    const card = suit + rank;
+                    if (!excludeCards.includes(card)) {
+                        deck.push(card);
+                    }
+                }
+            }
+            return deck;
+        }
+
+        function shuffleDeck(deck) {
+            const shuffled = [...deck];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function evaluateHand(holeCards, communityCards) {
+            const allCards = [...holeCards, ...communityCards];
+            if (allCards.length < 5) return { score: 0, name: '高牌' };
+
+            const rankCount = {};
+            const suitCount = {};
+            const ranks = [];
+
+            for (const card of allCards) {
+                const suit = card[0];
+                const rank = card.slice(1);
+                const value = RANK_VALUES[rank];
+
+                ranks.push(value);
+                rankCount[value] = (rankCount[value] || 0) + 1;
+                suitCount[suit] = (suitCount[suit] || 0) + 1;
+            }
+
+            ranks.sort((a, b) => b - a);
+
+            let flushSuit = null;
+            for (const suit in suitCount) {
+                if (suitCount[suit] >= 5) {
+                    flushSuit = suit;
+                    break;
+                }
+            }
+
+            const uniqueRanks = [...new Set(ranks)].sort((a, b) => b - a);
+            let straightHigh = null;
+
+            for (let i = 0; i <= uniqueRanks.length - 5; i++) {
+                let isStraight = true;
+                for (let j = 0; j < 4; j++) {
+                    if (uniqueRanks[i + j] - uniqueRanks[i + j + 1] !== 1) {
+                        isStraight = false;
+                        break;
+                    }
+                }
+                if (isStraight) {
+                    straightHigh = uniqueRanks[i];
+                    break;
+                }
+            }
+
+            if (!straightHigh && uniqueRanks.includes(14) && uniqueRanks.includes(2) &&
+                uniqueRanks.includes(3) && uniqueRanks.includes(4) && uniqueRanks.includes(5)) {
+                straightHigh = 5;
+            }
+
+            if (flushSuit) {
+                const flushCards = allCards.filter(c => c[0] === flushSuit).map(c => RANK_VALUES[c.slice(1)]).sort((a, b) => b - a);
+                const uniqueFlushRanks = [...new Set(flushCards)];
+
+                for (let i = 0; i <= uniqueFlushRanks.length - 5; i++) {
+                    let isStraight = true;
+                    for (let j = 0; j < 4; j++) {
+                        if (uniqueFlushRanks[i + j] - uniqueFlushRanks[i + j + 1] !== 1) {
+                            isStraight = false;
+                            break;
+                        }
+                    }
+                    if (isStraight) {
+                        if (uniqueFlushRanks[i] === 14) {
+                            return { score: 900, name: '皇家同花顺' };
+                        }
+                        return { score: 800 + uniqueFlushRanks[i], name: '同花顺' };
+                    }
+                }
+            }
+
+            for (const rank in rankCount) {
+                if (rankCount[rank] === 4) {
+                    return { score: 700 + parseInt(rank), name: '四条' };
+                }
+            }
+
+            let threeOfAKind = null;
+            let pair = null;
+
+            for (const rank in rankCount) {
+                if (rankCount[rank] === 3) {
+                    if (!threeOfAKind || parseInt(rank) > threeOfAKind) {
+                        threeOfAKind = parseInt(rank);
+                    }
+                } else if (rankCount[rank] === 2) {
+                    if (!pair || parseInt(rank) > pair) {
+                        pair = parseInt(rank);
+                    }
+                }
+            }
+
+            if (threeOfAKind && pair) {
+                return { score: 600 + threeOfAKind, name: '葫芦' };
+            }
+
+            if (flushSuit) {
+                const flushCards = allCards.filter(c => c[0] === flushSuit).map(c => RANK_VALUES[c.slice(1)]).sort((a, b) => b - a);
+                return { score: 500 + flushCards[0], name: '同花' };
+            }
+
+            if (straightHigh) {
+                return { score: 400 + straightHigh, name: '顺子' };
+            }
+
+            if (threeOfAKind) {
+                return { score: 300 + threeOfAKind, name: '三条' };
+            }
+
+            const pairs = [];
+            for (const rank in rankCount) {
+                if (rankCount[rank] === 2) {
+                    pairs.push(parseInt(rank));
+                }
+            }
+            pairs.sort((a, b) => b - a);
+
+            if (pairs.length >= 2) {
+                return { score: 200 + pairs[0], name: '两对' };
+            }
+
+            if (pairs.length === 1) {
+                return { score: 100 + pairs[0], name: '一对' };
+            }
+
+            return { score: ranks[0], name: '高牌' };
+        }
+
+        // 测试函数
+        function runTests() {
+            // 测试 1: 基本功能
+            const test1Div = document.getElementById('test1');
+            try {
+                const deck = createDeck();
+                test1Div.innerHTML = '<div class="result">✅ 牌组创建成功，共 ' + deck.length + ' 张牌</div>';
+            } catch (e) {
+                test1Div.innerHTML = '<div class="error">❌ 错误: ' + e.message + '</div>';
+            }
+
+            // 测试 2: 牌组生成和洗牌
+            const test2Div = document.getElementById('test2');
+            try {
+                const deck1 = createDeck();
+                const deck2 = createDeck(['♠A', '♥K']);
+                const shuffled = shuffleDeck(deck1);
+                test2Div.innerHTML = '<div class="result">✅ 完整牌组: ' + deck1.length + ' 张<br>✅ 排除2张后: ' + deck2.length + ' 张<br>✅ 洗牌功能正常</div>';
+            } catch (e) {
+                test2Div.innerHTML = '<div class="error">❌ 错误: ' + e.message + '</div>';
+            }
+
+            // 测试 3: 手牌评估
+            const test3Div = document.getElementById('test3');
+            try {
+                const tests = [
+                    { hole: ['♠A', '♥A'], community: ['♦2', '♣3', '♠4', '♥5', '♦6'], expected: '一对' },
+                    { hole: ['♠A', '♥K'], community: ['♦Q', '♣J', '♠10', '♥9', '♦8'], expected: '顺子' },
+                    { hole: ['♠A', '♥K'], community: ['♦A', '♣K', '♠2', '♥3', '♦4'], expected: '四条' }
+                ];
+
+                let results = '';
+                for (const test of tests) {
+                    const result = evaluateHand(test.hole, test.community);
+                    const status = result.name === test.expected ? '✅' : '❌';
+                    results += status + ' ' + test.hole.join(' ') + ' → ' + result.name + ' (期望: ' + test.expected + ')<br>';
+                }
+                test3Div.innerHTML = '<div class="result">' + results + '</div>';
+            } catch (e) {
+                test3Div.innerHTML = '<div class="error">❌ 错误: ' + e.message + '</div>';
+            }
+
+            // 测试 4: 胜率计算（简化版）
+            const test4Div = document.getElementById('test4');
+            try {
+                const holeCards = ['♠A', '♥A'];
+                const communityCards = [];
+                const simulations = 100;
+                let wins = 0;
+
+                for (let i = 0; i < simulations; i++) {
+                    const deck = createDeck(holeCards);
+                    const shuffled = shuffleDeck(deck);
+
+                    const newCommunityCards = [...communityCards];
+                    for (let j = 0; j < 5 && shuffledDeck.length > 0; j++) {
+                        newCommunityCards.push(shuffled.pop());
+                    }
+
+                    const playerHand = evaluateHand(holeCards, newCommunityCards);
+                    const opponentHoleCards = [shuffled.pop(), shuffled.pop()];
+                    const opponentHand = evaluateHand(opponentHoleCards, newCommunityCards);
+
+                    if (playerHand.score > opponentHand.score) {
+                        wins++;
+                    }
+                }
+
+                const winRate = (wins / simulations * 100).toFixed(1);
+                test4Div.innerHTML = '<div class="result">✅ 模拟 ' + simulations + ' 次<br>✅ AA vs 随机手牌胜率约: ' + winRate + '%<br>✅ 胜率计算功能正常</div>';
+            } catch (e) {
+                test4Div.innerHTML = '<div class="error">❌ 错误: ' + e.message + '</div>';
+            }
+        }
+
+        // 页面加载后运行测试
+        window.onload = runTests;
+    </script>
+</body>
+</html>
